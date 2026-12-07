@@ -1,0 +1,16 @@
+{
+  "name": "trustgate-concordium",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TrustGate: accountable AI-agent transaction review on Concordium testnet (Encode Trusted Agents Hackathon)",
+  "scripts": {
+    "create-account": "node scripts/create-account.mjs",
+    "demo": "node scripts/demo.mjs",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "^12.0.0",
+    "bip39": "^3.1.0"
+  }
+}
