@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustGate — Presentation | Concordium Trusted Agents Hackathon</title>
+<meta name="description" content="TrustGate presentation: accountable agent transaction review on Concordium — badge verification, owner policy, hash-chained audit, x402 settlement. Live testnet evidence.">
+<style>
+  :root{--bg:#0b1220;--card:#121c30;--line:#24314f;--text:#e8eefc;--muted:#9fb0d0;--accent:#4da3ff;--ok:#2ecc71;--bad:#ff6b6b;--warn:#ffb84d}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  .slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:48px 24px;border-bottom:1px solid var(--line)}
+  .inner{max-width:960px;margin:0 auto;width:100%}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem;margin:0 0 10px}
+  h1{font-size:2.6rem;margin:0 0 12px;line-height:1.15}
+  h2{font-size:1.9rem;margin:0 0 16px;line-height:1.2}
+  p{font-size:1.05rem}
+  .muted{color:var(--muted)}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+  .num{font-size:2rem;font-weight:800;color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin:8px 0}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.98rem}
+  th{color:var(--muted);font-weight:600}
+  .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+  .allow{background:rgba(46,204,113,.15);color:var(--ok);border:1px solid var(--ok)}
+  .block{background:rgba(255,107,107,.12);color:var(--bad);border:1px solid var(--bad)}
+  .review{background:rgba(255,184,77,.12);color:var(--warn);border:1px solid var(--warn)}
+  code{background:#0a0f1c;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em;word-break:break-all}
+  pre{background:#0a0f1c;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+  .btn{display:inline-block;background:var(--accent);color:#04122b;font-weight:700;padding:10px 18px;border-radius:10px;margin:6px 8px 6px 0}
+  .btn:hover{text-decoration:none;opacity:.9}
+  ol li,ul li{margin:8px 0;font-size:1.02rem}
+  .pageno{color:var(--muted);font-size:.85rem;margin-top:28px}
+  @media print{.slide{min-height:auto;page-break-after:always}}
+</style>
+</head>
+<body>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">Concordium Trusted Agents Hackathon · Encode Club</p>
+  <h1>TrustGate</h1>
+  <p style="font-size:1.3rem">Accountable Agent Transaction Review on Concordium</p>
+  <p>AI agents can pay each other in seconds. <strong>Who checks the payment before the money moves?</strong></p>
+  <p class="muted">Phạm Khải · Live on Concordium testnet · All evidence in this deck is verifiable on-chain</p>
+  <p>
+    <a class="btn" href="https://bearbaba.github.io/trustgate-concordium/">Live demo</a>
+    <a class="btn" href="https://github.com/bearbaba/trustgate-concordium/blob/master/demo-video.mp4">72s demo video</a>
+    <a class="btn" href="https://github.com/bearbaba/trustgate-concordium">Repository</a>
+  </p>
+  <p class="pageno">1 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">The problem</p>
+  <h2>Agent payments move faster than accountability</h2>
+  <ul>
+    <li>Agents settle in seconds — a bad counterparty, a padded invoice or a runaway spending loop is paid before a human ever sees it.</li>
+    <li>A wallet signature proves <em>who paid</em>, not <em>whether the payment should have happened</em>: was the counterparty who it claimed to be? Was the evidence real? Was the amount inside the owner's rules?</li>
+    <li>Regulators are converging on the same gap: EU AI Act Article 12 expects automatic, tamper-evident records of high-risk AI decisions.</li>
+  </ul>
+  <div class="card"><strong>TrustGate answers three questions before any x402 payment moves:</strong> Who is on the other side? Is this payment within policy? Can we prove what happened later?</div>
+  <p class="pageno">2 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">How it works</p>
+  <h2>Badge → Policy → Audit → Payment</h2>
+  <ol>
+    <li><strong>Badge verification.</strong> The counterparty's “Verified by Concordium” badge is checked live against the CIS-8004 Agent Registry via the official Agent Registry MCP — all 15 checks (on-chain status, card hash, owner match). Revoked or unverifiable = BLOCK.</li>
+    <li><strong>Owner policy.</strong> Auto-limit 2 CCD · hard limit 50 CCD · rolling 24h limit 20 CCD · allowlist · at least two <em>distinct</em> evidence items (duplicates are a BLOCK). Outcome: ALLOW / REVIEW / BLOCK. REVIEW needs an Ed25519 approval signature from the accountable owner's Concordium key over the intent hash.</li>
+    <li><strong>Audit trail.</strong> Every decision — including BLOCKs — enters a hash-chained log; its root is anchored in the agent's CIS-8004 metadata.</li>
+    <li><strong>Payment.</strong> Approved payments settle over x402 (Exact scheme) with sponsored transactions — end users never pay network fees.</li>
+  </ol>
+  <p class="pageno">3 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">Live testnet demo</p>
+  <h2>Four scenarios, run live on Concordium testnet</h2>
+  <div class="card">
+    <table>
+      <tr><th>#</th><th>Scenario</th><th>Decision</th><th>Evidence</th></tr>
+      <tr><td>A</td><td>Buy market data, 0.5 CCD, 2 distinct evidence items</td><td><span class="chip allow">ALLOW</span> → x402 settled</td><td><a href="https://ccdexplorer.io/testnet/transaction/502806ecd4fcb057046dfc51098abe93a476f92016f60a8f06311b704b354fb6">502806ec…</a></td></tr>
+      <tr><td>B</td><td>Same purchase, evidence padded with a duplicate</td><td><span class="chip block">BLOCK</span></td><td>2 presented, 1 distinct — no payment</td></tr>
+      <tr><td>C</td><td>Bulk purchase, 5 CCD, above auto-limit</td><td><span class="chip review">REVIEW</span> → owner approval → <span class="chip allow">ALLOW</span></td><td><a href="https://ccdexplorer.io/testnet/transaction/f2ec38641ab317e35b48a5c528024605a6177d6ba4faec3f15a42153d2f3d041">f2ec3864…</a></td></tr>
+      <tr><td>D</td><td>Cheap offer from “QuickData Deals” (badge revoked)</td><td><span class="chip block">BLOCK</span></td><td><a href="https://ccdexplorer.io/testnet/transaction/3256cc7e5bcf5dcdabb0556c78f77aff5d5ca579353fdf7d5d10a2d87e233d8d">revoke 3256cc7e…</a></td></tr>
+    </table>
+  </div>
+  <p class="muted">Full transcript: <a href="https://github.com/bearbaba/trustgate-concordium/blob/master/demo/transcript.json">demo/transcript.json</a></p>
+  <p class="pageno">4 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">Evidence</p>
+  <h2>Verify it yourself — nothing here is a screenshot</h2>
+  <div class="grid">
+    <div class="card"><div class="num">3</div>agents registered on-chain (tokens 1874, 1875, 1876)</div>
+    <div class="card"><div class="num">15/15</div>badge checks pass for the Reviewer and Seller agents</div>
+    <div class="card"><div class="num">2</div>real x402 settlements on testnet</div>
+    <div class="card"><div class="num">10/10</div>policy unit tests passing</div>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th>Check</th><th>Live link</th></tr>
+      <tr><td>Reviewer badge (1874)</td><td><a href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9VSBR6iG7Fiat4m369">badge-check JyP9VSBR…</a></td></tr>
+      <tr><td>Seller badge (1875)</td><td><a href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9VTGu2jm35qpboouba">badge-check JyP9VTGu…</a></td></tr>
+      <tr><td>Revoked badge (1876)</td><td><a href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9VUNNxmFxuy4SXqJmC">badge-check JyP9VUNN…</a></td></tr>
+      <tr><td>Audit root anchor</td><td><a href="https://ccdexplorer.io/testnet/transaction/a8dde8e19eba94d9bf09b197e66dae5f8143a8fc622fa896836fa34f7638ea51">a8dde8e1…</a> · root <code>f2ce55cf…1754</code></td></tr>
+      <tr><td>Registry contract</td><td><a href="https://ccdexplorer.io/testnet/contract/12802/0">CIS-8004 &lt;12802,0&gt;</a></td></tr>
+    </table>
+  </div>
+  <p class="pageno">5 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">Concordium components</p>
+  <h2>Built on Concordium's accountability stack</h2>
+  <div class="grid">
+    <div class="card"><strong>Concordium ID</strong><br>Identity accounts created through the real testnet identity-issuance flow.</div>
+    <div class="card"><strong>Agent Registry CIS-8004 + CIS-8</strong><br>Registration, badge verification, on-chain revoke, audit-root anchoring via metadata.</div>
+    <div class="card"><strong>Agent Registry MCP</strong><br>Official service for live <code>check_badge</code> verification — all 15 checks.</div>
+    <div class="card"><strong>x402 payments</strong><br><code>@x402/concordium</code> Exact scheme: sponsored V1 transactions, facilitator verify + settle.</div>
+    <div class="card"><strong>Sponsored transactions</strong><br>The facilitator pays network fees; the buyer agent never handles gas.</div>
+  </div>
+  <pre>npm install
+npm test              # policy unit tests (10)
+node scripts/demo.mjs # full live demo on testnet</pre>
+  <p class="pageno">6 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">Path to mainnet</p>
+  <h2>From testnet prototype to production gate</h2>
+  <ol>
+    <li><strong>Production Concordium ID credentials</strong> for agent owners and operators.</li>
+    <li><strong>CIS-8004 agent–wallet binding</strong> so badge, owner match and payment authorization resolve to one accountable identity.</li>
+    <li><strong>Hosted x402 facilitator</strong> with per-agent sponsorship budgets and PLT stablecoin settlement.</li>
+    <li><strong>Owner-signed policy documents</strong> anchored on-chain — every REVIEW checked against a verifiable policy.</li>
+    <li><strong>Signed compliance audit bundles</strong> (log + anchor proofs) for EU AI Act Article 12 record-keeping.</li>
+    <li><strong>Grant-funded security review</strong> of the policy engine before mainnet launch.</li>
+  </ol>
+  <p class="muted">Who uses it: any team letting agents spend money — data marketplaces, agent-to-agent services, autonomous procurement — where “the agent paid” is not a sufficient record.</p>
+  <p class="pageno">7 / 8</p>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <p class="kicker">TrustGate</p>
+  <h2>Payments agents can make. Decisions owners can prove.</h2>
+  <p>TrustGate checks the badge, enforces the owner's policy, and anchors the record — before the money moves, not after.</p>
+  <p>
+    <a class="btn" href="https://bearbaba.github.io/trustgate-concordium/">Live demo</a>
+    <a class="btn" href="https://github.com/bearbaba/trustgate-concordium/blob/master/demo-video.mp4">Demo video (72s)</a>
+    <a class="btn" href="https://github.com/bearbaba/trustgate-concordium">github.com/bearbaba/trustgate-concordium</a>
+  </p>
+  <p class="muted">Honest scope: testnet prototype built during the hackathon; buyer, seller and facilitator run in one process for the demo, while the policy, badge, approval, x402 and anchoring paths are the production-shaped ones. The third demo agent was registered and revoked by us to prove the revoked-counterparty path against real registry state. No real funds.</p>
+  <p class="pageno">8 / 8</p>
+</div></section>
+
+</body>
+</html>
