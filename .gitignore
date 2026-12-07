@@ -3,4 +3,4 @@ node_modules/
 *.key
 seed-phrase.txt
 identity-object.json
-audit-log.jsonl
+/audit-log.jsonl

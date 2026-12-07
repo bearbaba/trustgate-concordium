@@ -1,0 +1,117 @@
+{
+  "network": "Concordium testnet",
+  "agents": {
+    "reviewer": {
+      "tokenId": "1874",
+      "tokenAddress": "JyP9VSBR6iG7Fiat4m369",
+      "owner": "3pbyGsE3ZVGces3DriFRRtr1XFi1gWaujYDc4r1M5EfhCvMGh1"
+    },
+    "seller": {
+      "tokenId": "1875",
+      "tokenAddress": "JyP9VTGu2jm35qpboouba"
+    },
+    "revoked": {
+      "tokenId": "1876",
+      "tokenAddress": "JyP9VUNNxmFxuy4SXqJmC"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "A: legitimate purchase (0.5 CCD)",
+      "decision": "ALLOW",
+      "reasons": [
+        "within policy: badge valid, evidence distinct, amount within auto-limit"
+      ],
+      "intentHash": "e6e84a3d34c51ddd045c58b9320750f21150a2c5ec53015a7f54ade658b2cc32",
+      "payeeTokenAddress": "JyP9VTGu2jm35qpboouba",
+      "badge": {
+        "valid": true,
+        "status": "Active"
+      },
+      "ownerApproval": null,
+      "payment": {
+        "settled": true,
+        "amountMicro": "500000",
+        "txHash": "502806ecd4fcb057046dfc51098abe93a476f92016f60a8f06311b704b354fb6",
+        "explorer": "https://ccdexplorer.io/testnet/transaction/502806ecd4fcb057046dfc51098abe93a476f92016f60a8f06311b704b354fb6"
+      },
+      "auditSeq": 0,
+      "auditHash": "9110a21bcc1d8f4f271e6b7a202fc8d289b0c78310a156312815c53dbf5294f0",
+      "ts": "2026-12-07T03:49:21.057Z"
+    },
+    {
+      "name": "B: duplicate evidence padding (0.5 CCD)",
+      "decision": "BLOCK",
+      "reasons": [
+        "duplicate evidence presented (2 items, 1 distinct)"
+      ],
+      "intentHash": "9e58f2ad87279028b1f8d227b1a185f8d8b8624ac515478008deab45b50f257c",
+      "payeeTokenAddress": "JyP9VTGu2jm35qpboouba",
+      "badge": {
+        "valid": true,
+        "status": "Active"
+      },
+      "ownerApproval": null,
+      "payment": null,
+      "auditSeq": 1,
+      "auditHash": "60038b3b3444b26331532a89272e2529a48eae60398655afa5d2b5540855e322",
+      "ts": "2026-12-07T03:49:21.787Z"
+    },
+    {
+      "name": "C: bulk purchase above auto-limit (5 CCD) with owner approval",
+      "decision": "ALLOW",
+      "reasons": [
+        "owner approval verified"
+      ],
+      "intentHash": "9123fa7f6d6ba98ccd23796dbe0e88ba880af26b385000fcbc261cb45140c8ef",
+      "payeeTokenAddress": "JyP9VTGu2jm35qpboouba",
+      "badge": {
+        "valid": true,
+        "status": "Active"
+      },
+      "ownerApproval": {
+        "signer": "3pbyGsE3ZVGces3DriFRRtr1XFi1gWaujYDc4r1M5EfhCvMGh1",
+        "signatureHex": "cb0a77c078a851021b7890c84d434aae4a5605d475b661f7bf991382f8581252fea66ca3ddcef609ce17f82422c33b8ee5c5be4f6f5d3c84d1a5c02638e8bb03"
+      },
+      "payment": {
+        "settled": true,
+        "amountMicro": "5000000",
+        "txHash": "f2ec38641ab317e35b48a5c528024605a6177d6ba4faec3f15a42153d2f3d041",
+        "explorer": "https://ccdexplorer.io/testnet/transaction/f2ec38641ab317e35b48a5c528024605a6177d6ba4faec3f15a42153d2f3d041"
+      },
+      "auditSeq": 2,
+      "auditHash": "a167d765e2893ba2b75667455aabb454bc833b138e6b7494fe80e64786701c4e",
+      "ts": "2026-12-07T03:49:33.184Z"
+    },
+    {
+      "name": "D: revoked counterparty (0.3 CCD)",
+      "decision": "BLOCK",
+      "reasons": [
+        "counterparty badge invalid: agent is not Active on chain; card SHA-256 does not match the on-chain metadata_hash; badge is missing required field `tokenAddress`; badge short form does not match the on-chain token address; CAIP-19 token address does not match"
+      ],
+      "intentHash": "8ea902c7d8b584986ba1d3587a49034dbbe9d6c46a4233e78662d6ee9c3671a1",
+      "payeeTokenAddress": "JyP9VUNNxmFxuy4SXqJmC",
+      "badge": {
+        "valid": false,
+        "status": "Revoked"
+      },
+      "ownerApproval": null,
+      "payment": null,
+      "auditSeq": 3,
+      "auditHash": "f2ce55cf8eccd1bfab962be701ae6f4554c2b138d8be777a89a210080f241754",
+      "ts": "2026-12-07T03:49:33.893Z"
+    }
+  ],
+  "audit": {
+    "verification": {
+      "ok": true,
+      "entries": 4,
+      "root": "f2ce55cf8eccd1bfab962be701ae6f4554c2b138d8be777a89a210080f241754"
+    },
+    "root": "f2ce55cf8eccd1bfab962be701ae6f4554c2b138d8be777a89a210080f241754",
+    "anchorTx": "a8dde8e19eba94d9bf09b197e66dae5f8143a8fc622fa896836fa34f7638ea51",
+    "anchorExplorer": "https://ccdexplorer.io/testnet/transaction/a8dde8e19eba94d9bf09b197e66dae5f8143a8fc622fa896836fa34f7638ea51",
+    "registryContract": "https://ccdexplorer.io/testnet/contract/12802/0"
+  },
+  "finishedAt": "2026-12-07T03:50:04.892Z"
+}
