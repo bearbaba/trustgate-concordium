@@ -29,6 +29,22 @@
   .btn{display:inline-block;background:var(--accent);color:#04122b;font-weight:700;padding:10px 18px;border-radius:10px;margin:6px 8px 6px 0}
   .btn:hover{text-decoration:none;opacity:.9}
   ol li{margin:8px 0}
+  .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.pg-grid{grid-template-columns:1fr}}
+  label{display:block;color:var(--muted);font-size:.85rem;font-weight:600;margin:12px 0 4px}
+  input[type=number],input[type=text],select{width:100%;background:#0a0f1c;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 10px;font-size:.95rem}
+  .sbtn{display:inline-block;background:#1a2947;color:var(--text);border:1px solid var(--line);font-weight:600;padding:8px 14px;border-radius:8px;margin:4px 6px 4px 0;cursor:pointer;font-size:.9rem}
+  .sbtn:hover{border-color:var(--accent)}
+  .sbtn.primary{background:var(--accent);color:#04122b;border-color:var(--accent)}
+  .evrow{display:flex;gap:8px;align-items:center;background:#0a0f1c;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:6px 0;font-size:.88rem}
+  .evrow code{flex:1}
+  .decision{font-size:1.3rem;font-weight:800;margin:6px 0}
+  .decision.allow{color:var(--ok)} .decision.block{color:var(--bad)} .decision.review{color:var(--warn)}
+  .reasons{margin:6px 0;padding-left:20px}
+  .chainrow{font-family:ui-monospace,monospace;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .video{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ok-note{color:var(--ok);font-weight:700}.bad-note{color:var(--bad);font-weight:700}
 </style>
 </head>
 <body>
@@ -38,9 +54,11 @@
   <p>TrustGate is a transaction-review gate for agents on Concordium. Before an agent pays another agent, TrustGate verifies the counterparty's <strong>“Verified by Concordium”</strong> badge live against the CIS-8004 Agent Registry, applies the accountable owner's policy to produce <strong>ALLOW / REVIEW / BLOCK</strong>, and writes every decision — including BLOCKs — to a hash-chained audit log whose root is anchored on-chain. Payments that pass settle over <strong>x402</strong> with sponsored transactions, so the end user never pays network fees.</p>
   <p>
     <a class="btn" href="https://www.youtube.com/watch?v=iEO5kP3Ahno">Watch the 72s demo video</a>
+    <a class="btn" href="#playground">Try the interactive gate</a>
     <a class="btn" href="deck.html">Presentation deck</a>
     <a class="btn" href="https://github.com/bearbaba/trustgate-concordium">View the repository</a>
   </p>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/iEO5kP3Ahno" title="TrustGate demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
 
   <h2>Live testnet demo — four scenarios, all run on Concordium testnet</h2>
   <div class="card">
@@ -68,6 +86,58 @@
       </tr>
     </table>
     <p class="muted">Full machine-readable transcript: <a href="https://github.com/bearbaba/trustgate-concordium/blob/master/demo/transcript.json">demo/transcript.json</a> · hash-chained log: <a href="https://github.com/bearbaba/trustgate-concordium/blob/master/demo/audit-log.jsonl">demo/audit-log.jsonl</a></p>
+  </div>
+
+  <h2 id="playground">Try the gate yourself — interactive playground</h2>
+  <div class="card">
+    <p>This playground runs the <strong>same policy engine</strong> as <code>src/policy.mjs</code> (auto-limit 2 CCD · hard limit 50 CCD · rolling 24h limit 20 CCD · at least two <em>distinct</em> evidence items · valid badge required), ported line-for-line to your browser. Load a recorded testnet scenario or build your own intent, run the review, and watch the decision land in the hash-chained audit log below. Badge status mirrors the recorded testnet state — verify the <em>current</em> registry state any time with the live badge-check links in the next section. No payment moves from this page; ALLOWs here simulate the x402 settlement the recorded run performed on testnet.</p>
+    <p>
+      <button class="sbtn" data-preset="A">A · Legitimate 0.5 CCD</button>
+      <button class="sbtn" data-preset="B">B · Padded evidence</button>
+      <button class="sbtn" data-preset="C">C · Bulk 5 CCD + approval</button>
+      <button class="sbtn" data-preset="D">D · Revoked vendor</button>
+    </p>
+    <div class="pg-grid">
+      <div>
+        <label for="pg-vendor">Counterparty (payee)</label>
+        <select id="pg-vendor">
+          <option value="seller">TrustGate Data Seller · token 1875 · badge Active</option>
+          <option value="revoked">QuickData Deals · token 1876 · badge Revoked</option>
+          <option value="unknown">Unregistered agent · no badge</option>
+        </select>
+        <label for="pg-amount">Amount (CCD)</label>
+        <input id="pg-amount" type="number" min="0" step="0.1" value="0.5">
+        <label for="pg-purpose">Purpose</label>
+        <input id="pg-purpose" type="text" value="market-data lookup: CCD/USD spot">
+        <label><input id="pg-approval" type="checkbox"> Owner approves (Ed25519 signature over the intent hash — simulated in-browser; scenario C's recorded testnet approval is in the transcript)</label>
+        <p class="muted">Session spend (rolling 24h, ALLOWs in this browser session): <strong id="pg-spent">0 CCD</strong> of 20 CCD</p>
+      </div>
+      <div>
+        <label>Evidence items (each carries a content hash)</label>
+        <div id="pg-evidence"></div>
+        <p>
+          <button class="sbtn" id="pg-add-quote">+ Add price quote</button>
+          <button class="sbtn" id="pg-add-card">+ Add agent card</button>
+          <button class="sbtn" id="pg-dup">Duplicate first item</button>
+          <button class="sbtn" id="pg-clear">Clear</button>
+        </p>
+        <p class="muted">Try it: duplicate an item, then run the review — padding is a BLOCK, exactly as on testnet.</p>
+      </div>
+    </div>
+    <p><button class="sbtn primary" id="pg-run">Run TrustGate review</button></p>
+    <div id="pg-result" aria-live="polite"></div>
+  </div>
+
+  <h2>Audit chain — recorded testnet log, extended live</h2>
+  <div class="card">
+    <p>Entries 0–3 are the recorded testnet decisions; their root <code>f2ce55cf…1754</code> is anchored on-chain (<a href="https://ccdexplorer.io/testnet/transaction/a8dde8e19eba94d9bf09b197e66dae5f8143a8fc622fa896836fa34f7638ea51">anchor tx a8dde8e1…</a>). Decisions you run above append as session entries (seq ≥ 4, not anchored). Verification recomputes every entry hash in your browser with the same formula as <code>src/audit.mjs</code>.</p>
+    <div id="pg-chain"></div>
+    <p>
+      <button class="sbtn" id="pg-verify">Verify chain</button>
+      <button class="sbtn" id="pg-tamper">Tamper with entry 1 (demo)</button>
+      <button class="sbtn" id="pg-restore">Restore recorded log</button>
+    </p>
+    <p id="pg-chain-status" aria-live="polite"></p>
   </div>
 
   <h2>Verify the badges yourself (live registry checks)</h2>
@@ -112,5 +182,186 @@ node scripts/demo.mjs # full live demo: badge checks, decisions, x402 settles, a
 
   <p class="muted">Built for the Encode Club Concordium Trusted Agents Hackathon. Testnet prototype: buyer, seller and facilitator run in one process for the demo; the policy, badge, approval, x402 and anchoring paths are the production-shaped ones. The third demo agent was registered and revoked by us to demonstrate the revoked-counterparty path against real registry state. No real funds.</p>
 </div>
+<script>
+// TrustGate interactive playground.
+// Policy logic below is a line-for-line port of src/policy.mjs; the audit
+// chain uses the same entry-hash formula as src/audit.mjs
+// (sha256 of JSON.stringify(entry without its hash field)).
+const POLICY = { autoLimitMicro: 2000000n, hardLimitMicro: 50000000n, dailyLimitMicro: 20000000n, minDistinctEvidence: 2, requireValidBadge: true, allowlist: [] };
+const GENESIS = '0'.repeat(64);
+const PAYER = '3pbyGsE3ZVGces3DriFRRtr1XFi1gWaujYDc4r1M5EfhCvMGh1';
+const PAYEE_WALLET = '47YdNHEyedNgy9VBtM757x7hTbAtDa91RfXroA7y68Y5FEThXu';
+const VENDORS = {
+  seller: { tokenAddress: 'JyP9VTGu2jm35qpboouba', badge: { valid: true, status: 'Active' } },
+  revoked: { tokenAddress: 'JyP9VUNNxmFxuy4SXqJmC', badge: { valid: false, status: 'Revoked', reason: 'agent is not Active on chain; card SHA-256 does not match the on-chain metadata_hash; badge is missing required field `tokenAddress`; badge short form does not match the on-chain token address; CAIP-19 token address does not match' } },
+  unknown: { tokenAddress: 'unregistered-agent', badge: { valid: false, status: 'unknown', reason: 'no badge found in the CIS-8004 registry' } },
+};
+const RECORDED = [{"seq": 0, "ts": "2026-12-07T03:49:21.057Z", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "scenario": "A: legitimate purchase (0.5 CCD)", "intentHash": "e6e84a3d34c51ddd045c58b9320750f21150a2c5ec53015a7f54ade658b2cc32", "decision": "ALLOW", "reasons": ["within policy: badge valid, evidence distinct, amount within auto-limit"], "payeeTokenAddress": "JyP9VTGu2jm35qpboouba", "badge": {"valid": true, "status": "Active"}, "ownerApproval": null, "payment": {"settled": true, "amountMicro": "500000", "txHash": "502806ecd4fcb057046dfc51098abe93a476f92016f60a8f06311b704b354fb6", "explorer": "https://ccdexplorer.io/testnet/transaction/502806ecd4fcb057046dfc51098abe93a476f92016f60a8f06311b704b354fb6"}, "hash": "9110a21bcc1d8f4f271e6b7a202fc8d289b0c78310a156312815c53dbf5294f0"}, {"seq": 1, "ts": "2026-12-07T03:49:21.787Z", "prev": "9110a21bcc1d8f4f271e6b7a202fc8d289b0c78310a156312815c53dbf5294f0", "scenario": "B: duplicate evidence padding (0.5 CCD)", "intentHash": "9e58f2ad87279028b1f8d227b1a185f8d8b8624ac515478008deab45b50f257c", "decision": "BLOCK", "reasons": ["duplicate evidence presented (2 items, 1 distinct)"], "payeeTokenAddress": "JyP9VTGu2jm35qpboouba", "badge": {"valid": true, "status": "Active"}, "ownerApproval": null, "payment": null, "hash": "60038b3b3444b26331532a89272e2529a48eae60398655afa5d2b5540855e322"}, {"seq": 2, "ts": "2026-12-07T03:49:33.184Z", "prev": "60038b3b3444b26331532a89272e2529a48eae60398655afa5d2b5540855e322", "scenario": "C: bulk purchase above auto-limit (5 CCD) with owner approval", "intentHash": "9123fa7f6d6ba98ccd23796dbe0e88ba880af26b385000fcbc261cb45140c8ef", "decision": "ALLOW", "reasons": ["owner approval verified"], "payeeTokenAddress": "JyP9VTGu2jm35qpboouba", "badge": {"valid": true, "status": "Active"}, "ownerApproval": {"signer": "3pbyGsE3ZVGces3DriFRRtr1XFi1gWaujYDc4r1M5EfhCvMGh1", "signatureHex": "cb0a77c078a851021b7890c84d434aae4a5605d475b661f7bf991382f8581252fea66ca3ddcef609ce17f82422c33b8ee5c5be4f6f5d3c84d1a5c02638e8bb03"}, "payment": {"settled": true, "amountMicro": "5000000", "txHash": "f2ec38641ab317e35b48a5c528024605a6177d6ba4faec3f15a42153d2f3d041", "explorer": "https://ccdexplorer.io/testnet/transaction/f2ec38641ab317e35b48a5c528024605a6177d6ba4faec3f15a42153d2f3d041"}, "hash": "a167d765e2893ba2b75667455aabb454bc833b138e6b7494fe80e64786701c4e"}, {"seq": 3, "ts": "2026-12-07T03:49:33.893Z", "prev": "a167d765e2893ba2b75667455aabb454bc833b138e6b7494fe80e64786701c4e", "scenario": "D: revoked counterparty (0.3 CCD)", "intentHash": "8ea902c7d8b584986ba1d3587a49034dbbe9d6c46a4233e78662d6ee9c3671a1", "decision": "BLOCK", "reasons": ["counterparty badge invalid: agent is not Active on chain; card SHA-256 does not match the on-chain metadata_hash; badge is missing required field `tokenAddress`; badge short form does not match the on-chain token address; CAIP-19 token address does not match"], "payeeTokenAddress": "JyP9VUNNxmFxuy4SXqJmC", "badge": {"valid": false, "status": "Revoked"}, "ownerApproval": null, "payment": null, "hash": "f2ce55cf8eccd1bfab962be701ae6f4554c2b138d8be777a89a210080f241754"}];
+
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder();
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function intentHash(intent) {
+  const canonical = JSON.stringify({ payer: intent.payer, payeeTokenAddress: intent.payeeTokenAddress, payeeWallet: intent.payeeWallet, amountMicro: String(intent.amountMicro), purpose: intent.purpose, evidence: [...intent.evidence].map((e) => e.id).sort(), nonce: intent.nonce });
+  return sha256hex(canonical);
+}
+async function reviewIntent(intent, context) {
+  const policy = POLICY;
+  const reasons = [];
+  const hash = await intentHash(intent);
+  const amount = BigInt(intent.amountMicro);
+  if (policy.requireValidBadge && !context.badge?.valid) {
+    reasons.push('counterparty badge invalid: ' + (context.badge?.reason ?? context.badge?.status ?? 'unknown'));
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (policy.allowlist.length > 0 && !policy.allowlist.includes(intent.payeeTokenAddress)) {
+    reasons.push('counterparty not on owner allowlist');
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  const ids = intent.evidence.map((e) => e.id);
+  const distinct = new Set(ids);
+  if (distinct.size !== ids.length) {
+    reasons.push('duplicate evidence presented (' + ids.length + ' items, ' + distinct.size + ' distinct)');
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (distinct.size < policy.minDistinctEvidence) {
+    reasons.push('insufficient distinct evidence: ' + distinct.size + ' < ' + policy.minDistinctEvidence);
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (intent.evidence.some((e) => !e.hash)) {
+    reasons.push('evidence item missing content hash');
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (amount <= 0n) {
+    reasons.push('amount must be positive');
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (amount > policy.hardLimitMicro) {
+    reasons.push('amount ' + amount + ' exceeds hard limit ' + policy.hardLimitMicro);
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  const spentToday = BigInt(context.spentTodayMicro ?? 0n);
+  if (spentToday + amount > policy.dailyLimitMicro) {
+    reasons.push('daily limit exceeded: spent ' + spentToday + ' + ' + amount + ' > ' + policy.dailyLimitMicro);
+    return { decision: 'BLOCK', intentHash: hash, reasons };
+  }
+  if (amount > policy.autoLimitMicro) {
+    if (!context.ownerApproval) {
+      reasons.push('amount ' + amount + ' above auto-limit ' + policy.autoLimitMicro + '; owner approval required');
+      return { decision: 'REVIEW', intentHash: hash, reasons };
+    }
+    reasons.push('owner approval verified');
+    return { decision: 'ALLOW', intentHash: hash, reasons };
+  }
+  reasons.push('within policy: badge valid, evidence distinct, amount within auto-limit');
+  return { decision: 'ALLOW', intentHash: hash, reasons };
+}
+async function entryHash(entry) {
+  const { hash, ...rest } = entry;
+  return sha256hex(JSON.stringify(rest));
+}
+
+// ---- state ----
+let chain = [];
+let evidence = [];
+let quoteCounter = 0;
+let runCounter = 0;
+let spentMicro = 0n;
+
+function resetChain() {
+  chain = JSON.parse(JSON.stringify(RECORDED));
+  spentMicro = 0n;
+  $('pg-spent').textContent = '0 CCD';
+  renderChain();
+  $('pg-chain-status').textContent = '';
+}
+function renderChain() {
+  $('pg-chain').innerHTML = chain.map((e) =>
+    '<div class="chainrow">seq ' + e.seq + ' · <strong>' + e.decision + '</strong> · ' +
+    (e.seq < 4 ? 'recorded testnet' : 'browser session') +
+    '<br>hash ' + e.hash.slice(0, 16) + '… · prev ' + e.prev.slice(0, 16) + '…' +
+    '<br><span class="muted">' + e.scenario + '</span></div>').join('');
+}
+async function verifyChain() {
+  let prev = GENESIS;
+  for (const e of chain) {
+    if (e.prev !== prev) return { ok: false, at: e.seq, reason: 'prev hash mismatch' };
+    if ((await entryHash(e)) !== e.hash) return { ok: false, at: e.seq, reason: 'entry hash mismatch' };
+    prev = e.hash;
+  }
+  return { ok: true, entries: chain.length, root: prev };
+}
+async function renderEvidence() {
+  const rows = [];
+  for (let i = 0; i < evidence.length; i++) {
+    const e = evidence[i];
+    rows.push('<div class="evrow"><code>' + e.id + '</code><span class="muted">' + e.kind + ' · hash ' + e.hash.slice(0, 10) + '…</span><button class="sbtn" data-remove="' + i + '">Remove</button></div>');
+  }
+  $('pg-evidence').innerHTML = rows.join('') || '<p class="muted">No evidence items yet.</p>';
+  document.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => { evidence.splice(Number(b.dataset.remove), 1); renderEvidence(); }));
+}
+async function addEvidence(kind, text) {
+  const hash = await sha256hex(text);
+  evidence.push({ id: kind + ':' + hash.slice(0, 16), kind: kind === 'quote' ? 'price-quote' : 'agent-card', hash });
+  renderEvidence();
+}
+const PRESETS = {
+  A: { vendor: 'seller', amount: 0.5, purpose: 'market-data lookup: CCD/USD spot', approval: false, nonce: 'demo-A', ev: [['quote', 'CCD/USD 0.0021 @ demo-quote-A'], ['card', 'seller agent card 1875']] },
+  B: { vendor: 'seller', amount: 0.5, purpose: 'market-data lookup: CCD/USD spot', approval: false, nonce: 'demo-B', ev: [['quote', 'CCD/USD 0.0021 @ demo-quote-B'], ['quote', 'CCD/USD 0.0021 @ demo-quote-B']] },
+  C: { vendor: 'seller', amount: 5, purpose: 'market-data bulk bundle: 30-day history', approval: true, nonce: 'demo-C', ev: [['quote', 'bulk bundle quote 5 CCD @ demo-quote-C'], ['card', 'seller agent card 1875']] },
+  D: { vendor: 'revoked', amount: 0.3, purpose: 'discount market-data lookup', approval: false, nonce: 'demo-D', ev: [['quote', 'discount quote @ demo-quote-D'], ['card', 'seller agent card 1875']] },
+};
+let currentNonce = 'demo-A';
+async function loadPreset(key) {
+  const p = PRESETS[key];
+  $('pg-vendor').value = p.vendor;
+  $('pg-amount').value = p.amount;
+  $('pg-purpose').value = p.purpose;
+  $('pg-approval').checked = p.approval;
+  currentNonce = p.nonce;
+  evidence = [];
+  for (const [kind, text] of p.ev) await addEvidence(kind, text);
+  $('pg-result').innerHTML = '<p class="muted">Scenario ' + key + ' loaded — press “Run TrustGate review”.</p>';
+}
+document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+$('pg-add-quote').addEventListener('click', () => addEvidence('quote', 'CCD/USD quote #' + (++quoteCounter) + ' @ ' + new Date().toISOString()));
+$('pg-add-card').addEventListener('click', () => addEvidence('card', 'seller agent card 1875'));
+$('pg-dup').addEventListener('click', () => { if (evidence.length) { evidence.push({ ...evidence[0] }); renderEvidence(); } });
+$('pg-clear').addEventListener('click', () => { evidence = []; renderEvidence(); });
+$('pg-run').addEventListener('click', async () => {
+  const vendor = VENDORS[$('pg-vendor').value];
+  const amountMicro = BigInt(Math.round(Number($('pg-amount').value || 0) * 1e6));
+  const intent = { payer: PAYER, payeeTokenAddress: vendor.tokenAddress, payeeWallet: PAYEE_WALLET, amountMicro, purpose: $('pg-purpose').value, evidence: evidence.map((e) => ({ id: e.id, kind: e.kind, hash: e.hash })), nonce: currentNonce + '-' + (++runCounter) };
+  const result = await reviewIntent(intent, { badge: vendor.badge, spentTodayMicro: spentMicro, ownerApproval: $('pg-approval').checked ? { signer: PAYER, simulated: true } : null });
+  let payment = null;
+  if (result.decision === 'ALLOW') {
+    spentMicro += amountMicro;
+    payment = { settled: true, simulated: true, amountMicro: String(amountMicro) };
+    $('pg-spent').textContent = (Number(spentMicro) / 1e6) + ' CCD';
+  }
+  const entry = { seq: chain.length, ts: new Date().toISOString(), prev: chain.length ? chain[chain.length - 1].hash : GENESIS, scenario: 'browser session: ' + intent.purpose + ' (' + (Number(amountMicro) / 1e6) + ' CCD)', intentHash: result.intentHash, decision: result.decision, reasons: result.reasons, payeeTokenAddress: vendor.tokenAddress, badge: vendor.badge, ownerApproval: $('pg-approval').checked ? { signer: PAYER, simulated: true } : null, payment };
+  entry.hash = await entryHash(entry);
+  chain.push(entry);
+  renderChain();
+  $('pg-result').innerHTML =
+    '<p class="decision ' + result.decision.toLowerCase() + '">' + result.decision + '</p>' +
+    '<ul class="reasons">' + result.reasons.map((r) => '<li>' + r + '</li>').join('') + '</ul>' +
+    '<p class="muted">intent hash <code>' + result.intentHash.slice(0, 24) + '…</code> · appended to the audit chain as seq ' + entry.seq +
+    (result.decision === 'ALLOW' ? ' · settlement simulated in-browser (the recorded testnet run settled real x402 payments)' : ' · no payment sent') + '</p>';
+});
+$('pg-verify').addEventListener('click', async () => {
+  const v = await verifyChain();
+  $('pg-chain-status').innerHTML = v.ok
+    ? '<span class="ok-note">Chain verification: OK</span> — ' + v.entries + ' entries, root <code>' + v.root.slice(0, 24) + '…</code>' + (v.entries === 4 ? ' (matches the anchored testnet root f2ce55cf…1754)' : '')
+    : '<span class="bad-note">Chain verification: BROKEN</span> at seq ' + v.at + ' (' + v.reason + ') — this is why tampering with history is detectable.';
+});
+$('pg-tamper').addEventListener('click', () => { if (chain[1]) { chain[1].reasons = ['duplicate evidence presented (2 items, 1 distinct) — edited after the fact']; renderChain(); $('pg-chain-status').textContent = 'Entry 1 was edited in memory. Now press “Verify chain”.'; } });
+$('pg-restore').addEventListener('click', () => { resetChain(); $('pg-result').innerHTML = ''; });
+resetChain();
+loadPreset('A');
+</script>
 </body>
 </html>
